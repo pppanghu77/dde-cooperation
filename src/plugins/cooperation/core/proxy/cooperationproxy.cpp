@@ -268,13 +268,11 @@ void CooperationProxy::localIPCStart()
                 break;
             case FRONT_PAIRING: {
                 // 首连配对请求：弹窗请本机用户确认
-                co::Json param;
-                param.from_json(json_obj);
                 metaObject()->invokeMethod(this,
                                            "pairingRequest",
                                            Qt::QueuedConnection,
-                                           Q_ARG(QString, QString(param.get("name").as_c_str())),
-                                           Q_ARG(QString, QString(param.get("ip").as_c_str())));
+                                           Q_ARG(QString, QString(json_obj.get("name").as_c_str())),
+                                           Q_ARG(QString, QString(json_obj.get("ip").as_c_str())));
             } break;
             default:
                 break;
