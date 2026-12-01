@@ -113,6 +113,16 @@ fastring TransferJob::acName(const fastring &name)
     return _file_name_maps.value(name);
 }
 
+// realpath() is POSIX-only and missing on Windows; _fullpath() is its closest
+// counterpart there (absolute, normalized path in a malloc'ed buffer).
+static char *resolveRealPath(const char *path) {
+#ifdef _WIN32
+    return _fullpath(nullptr, path, 0);
+#else
+    return realpath(path, nullptr);
+#endif
+}
+
 fastring TransferJob::getSaveFullpath(const fastring &rootdir, const fastring &filename)
 {
     // 安全检查：防止路径穿越攻击
@@ -150,14 +160,14 @@ fastring TransferJob::getSaveFullpath(const fastring &rootdir, const fastring &f
     // 二次验证：规范化路径后检查是否仍在用户配置的下载目录内
     // 注意：必须使用用户配置的存储目录作为可信根目录，而不是从block中获取的rootdir
     fastring allowedRoot = DaemonConfig::instance()->getStorageDir(_app_name);
-    char *realRoot = realpath(allowedRoot.c_str(), nullptr);
-    char *realFull = realpath(fullpath.c_str(), nullptr);
+    char *realRoot = resolveRealPath(allowedRoot.c_str());
+    char *realFull = resolveRealPath(fullpath.c_str());
 
     // 如果目标文件不存在，验证其父目录
     if (realFull == nullptr) {
         std::pair<fastring, fastring> pairs = path::split(fullpath);
         fastring parentDir = pairs.first;
-        realFull = realpath(parentDir.c_str(), nullptr);
+        realFull = resolveRealPath(parentDir.c_str());
     }
 
     if (realRoot != nullptr && realFull != nullptr) {
