@@ -228,11 +228,13 @@ TransferHelper::TransferHelper(QObject *parent)
     : QObject(parent),
       d(new TransferHelperPrivate(this))
 {
+#ifdef linux
     connect(MainController::instance(), &MainController::onlineStateChanged, this, [this](bool isOnline) {
         if (isOnline || !d->transDialog()->isVisible() || !d->transDialog()->isInProgress())
             return;
         d->transferResult(false, tr("Network not connected, file delivery failed this time. Please connect to the network and try again!"));
     });
+#endif
 }
 
 TransferHelper::~TransferHelper()
