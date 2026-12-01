@@ -12,7 +12,9 @@
 #include <QIcon>
 #include <QThread>
 #include <QTranslator>
+#ifdef linux
 #include <QDBusConnection>
+#endif
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
