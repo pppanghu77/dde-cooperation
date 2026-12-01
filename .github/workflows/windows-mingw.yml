@@ -10,7 +10,7 @@ jobs:
       matrix:
         include:
           - name: win64_mingw
-            os: windows-2019
+            os: windows-2022
             build_type: Release
             compiler_type: mingw730_64
             compiler_version: 7.30.0
