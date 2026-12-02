@@ -388,6 +388,14 @@ void TransferHelper::updateProgress(int value, const QString &remainTime)
 void TransferHelper::onActionTriggered(const QString &action)
 {
     DLOG << "Action triggered:" << action.toStdString();
+    // 首连配对确认：通知上的接受/拒绝直接回执 compat
+    if (!d->pairingPeerIp.isEmpty()
+        && (action == NotifyAcceptAction || action == NotifyRejectAction)) {
+        const bool agree = (action == NotifyAcceptAction);
+        NetworkUtil::instance()->replyPairingRequest(agree, d->pairingPeerIp);
+        d->pairingPeerIp.clear();
+        return;
+    }
     // clear transfer info
     d->transferInfo.clear();
     if (action == NotifyCancelAction) {
@@ -431,6 +439,23 @@ void TransferHelper::openFileLocation(const QString &path)
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     d->transDialog()->close();
 #endif
+}
+
+void TransferHelper::notifyPairingRequest(const QString &nick, const QString &ip)
+{
+    // V20 对端首连配对：通知本机用户确认（接受后回推配对凭据）
+    DLOG << "pairing request: " << nick.toStdString() << " " << ip.toStdString();
+    d->who = nick;
+    d->targetDeviceIp = ip;
+    d->pairingPeerIp = ip;
+
+    static QString msg(tr("\"%1\" requests to pair with this device"));
+    QStringList actions { NotifyRejectAction, tr("Reject"),
+                          NotifyAcceptAction, tr("Accept"),
+                          NotifyCloseAction, tr("Close") };
+    QVariantMap hitMap { { "x-deepin-ShowInNotifyCenter", false } };
+    d->notifyMessage(msg.arg(CommonUitls::elidedText(nick, Qt::ElideMiddle, 25)),
+                     actions, 10 * 1000, hitMap);
 }
 
 void TransferHelper::notifyTransferRequest(const QString &nick, const QString &ip)

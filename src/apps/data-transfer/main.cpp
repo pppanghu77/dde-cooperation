@@ -15,6 +15,11 @@
 
 #include <signal.h>
 
+#if defined(_WIN32) || defined(_WIN64)
+// OpenSSL 只在主可执行文件里查找 Applink 回调，这里必须导出
+#include "applink.c"
+#endif
+
 using namespace deepin_cross;
 using namespace data_transfer_core;
 
