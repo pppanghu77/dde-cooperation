@@ -216,6 +216,8 @@ jobs:
           REM Copy OpenSSL DLLs from vcpkg installed directory
           if exist "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" (
               copy "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" output\%COO_PROJECT%\%BUILD_TYPE%\
+              REM OpenSSL 3.x DLLs import the un-suffixed name; ship an alias copy
+              copy "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" "output\%COO_PROJECT%\%BUILD_TYPE%\libcrypto-3.dll"
           ) else (
               echo WARNING: OpenSSL DLL not found in vcpkg: %VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%
           )
@@ -243,6 +245,8 @@ jobs:
 
           if exist "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" (
               copy "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" output\%DT_PROJECT%\%BUILD_TYPE%\
+              REM OpenSSL 3.x DLLs import the un-suffixed name; ship an alias copy
+              copy "%VCPKG_INSTALLED%\bin\%OPENSSL_CRYPTO%" "output\%DT_PROJECT%\%BUILD_TYPE%\libcrypto-3.dll"
           )
 
           if exist "%VCPKG_INSTALLED%\bin\%OPENSSL_SSL%" (
