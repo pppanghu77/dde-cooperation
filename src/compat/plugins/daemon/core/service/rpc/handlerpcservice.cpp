@@ -643,8 +643,11 @@ void HandleRpcService::startRemoteServer(const quint16 port)
                 if (!tokenOk) {
                     ELOG << "auth required but token mismatch from " << peerIp.toStdString()
                          << ", drop message type=" << indata.type;
+                    // 必须按原消息类型回应答：回 UNKOWN 会让调用方的应答配对错位，
+                    // 后续所有 RPC 读到错误应答，最终在解析异常时崩溃
                     OutData data;
-                    data.type = UNKOWN;
+                    data.type = indata.type;
+                    data.json = co::Json({ { "result", false }, { "msg", "unauthorized" } }).str();
                     _outgo_chan << data;
                     continue;
                 }
@@ -808,8 +811,9 @@ void HandleRpcService::startRemoteServer(const quint16 port)
                 break;
             }
             default:{
+                // 未知类型也要按原类型回应答，避免调用方应答队列错位
                 OutData data;
-                data.type = UNKOWN;
+                data.type = indata.type;
                 _outgo_chan << data;
                 break;
             }
