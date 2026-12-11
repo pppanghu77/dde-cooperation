@@ -89,6 +89,11 @@ public:
     bool checkCanTransJob();
     void searchIp(const QString &token, const int64 time);
     bool checkSearchRes(const QString &token, const int64 time);
+    // UT-2026-0142：键鼠共享启动门禁。接收方用户确认“连接申请”后记录对端地址，
+    // 只有该对端发来的 SHARE_START 才允许本机启动 barrierc 反向连接。
+    void addPendingShareConnect(const QString &ip);
+    bool checkPendingShareConnect(const QString &ip);
+    void removePendingShareConnect(const QString &ip);
 private:
     QReadWriteLock _lock;
     std::atomic_int _cur_status {0};// 0是没有连接，1是文件投送连接，
@@ -97,6 +102,8 @@ private:
     QMap<QString, QString> _target_ip; //
     QMutex _search_lock;
     QMap<QString, int64> _search_ips;
+    QMutex _share_pending_lock;
+    QMap<QString, qint64> _pending_share_connects; // 对端IP -> 本机发起连接时刻(ms)
 };
 
 #endif // COMSHARE_H

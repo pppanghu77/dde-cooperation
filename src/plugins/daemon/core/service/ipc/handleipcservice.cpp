@@ -269,7 +269,10 @@ void HandleIpcService::newTransSendJob(QString session, const QString targetSess
     job.sub = sub;
     job.write = false;
     job.path = pathjson.str();
-    job.ip = _ips.value(who.c_str()).toStdString();
+    {
+        QMutexLocker lk(&_ips_lock);
+        job.ip = _ips.value(who.c_str()).toStdString();
+    }
     if (job.ip.empty()) {
         ELOG << "create trans file job to remote ip is empty, appName = " << who;
     }
@@ -343,8 +346,11 @@ void HandleIpcService::handleTryConnect(co::Json json)
     param.from_json(json);
     QString appName(param.appName.c_str());
     QString ip(param.host.c_str());
-    _ips.remove(appName);
-    _ips.insert(appName, ip);
+    {
+        QMutexLocker lk(&_ips_lock);
+        _ips.remove(appName);
+        _ips.insert(appName, ip);
+    }
 
     QString pass(param.password.c_str());
     QString targetAppname = param.targetAppname.empty() ? appName : param.targetAppname.c_str();
@@ -441,8 +447,11 @@ void HandleIpcService::handleShareConnect(co::Json json)
     param.from_json(json);
     QString appName(param.appName.c_str());
     QString targetIp(param.tarIp.c_str());
-    _ips.remove(appName);
-    _ips.insert(appName, targetIp);
+    {
+        QMutexLocker lk(&_ips_lock);
+        _ips.remove(appName);
+        _ips.insert(appName, targetIp);
+    }
     QString targetAppname = param.tarAppname.empty() ? appName : param.tarAppname.c_str();
 
     param.ip = Util::getFirstIp();
@@ -469,8 +478,15 @@ void HandleIpcService::handleShareConnectReply(co::Json json)
 {
     ShareConnectReply reply;
     reply.from_json(json);
-    if (reply.reply == SHARE_CONNECT_REFUSE)
+    // UT-2026-0142：本机用户对“连接申请”的确认结果。接受即记录该对端的协同同意，
+    // SHARE_START 只对该对端放行（1017 由发起方发来，接收方启动 barrierc）。
+    const QString peerIp(reply.ip.c_str());
+    if (reply.reply == SHARE_CONNECT_COMFIRM) {
+        Comshare::instance()->addPendingShareConnect(peerIp);
+    } else {
+        Comshare::instance()->removePendingShareConnect(peerIp);
         Comshare::instance()->updateStatus(CURRENT_STATUS_DISCONNECT);
+    }
     // 回复控制端连接结果
     SendRpcService::instance()->doSendProtoMsg(APPLY_SHARE_CONNECT_RES,
                                                reply.appName.c_str(), json.str().c_str());
